@@ -17,21 +17,11 @@
  */
 
 #include <stdint.h>
+#include "i2c.h"
 
 #if !defined(__SOFT_FP__) && defined(__ARM_FP)
   #warning "FPU is not initialized, but the project is compiling for an FPU. Please initialize the FPU before use."
 #endif
-
-// RCC and GPIOA base addresses for STM32L073
-#define RCC_BASE    0x40021000UL
-#define GPIOA_BASE  0x50000000UL
-
-// RCC IOPENR - enables GPIO clocks
-#define RCC_IOPENR  (*(volatile uint32_t *)(RCC_BASE + 0x2C))
-
-// GPIOA registers
-#define GPIOA_MODER (*(volatile uint32_t *)(GPIOA_BASE + 0x00))
-#define GPIOA_ODR   (*(volatile uint32_t *)(GPIOA_BASE + 0x14))
 
 void delay(volatile uint32_t count)
 {
@@ -40,16 +30,8 @@ void delay(volatile uint32_t count)
 
 int main(void)
 {
-    // Enable GPIOA clock
-    RCC_IOPENR |= (1 << 0);
-
-    // Set PA5 as output (MODER bits 11:10 = 01)
-    GPIOA_MODER &= ~(3 << 10);  // clear bits
-    GPIOA_MODER |=  (1 << 10);  // set as output
-
+	i2c_init();
     for(;;)
     {
-        GPIOA_ODR ^= (1 << 5);  // toggle PA5
-        delay(200000);
     }
 }
