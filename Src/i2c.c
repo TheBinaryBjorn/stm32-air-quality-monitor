@@ -58,6 +58,7 @@ int i2c_write(uint8_t addr, uint8_t *data, uint8_t len)
 	// set the address, length, write direction and START
 	I2C1_CR2 = ((len << 16) | (addr << 1) | (0 << 10) | (1 << 13));
 
+	// Send each byte
 	for(int i = 0; i < len; i++)
 	{
 		// Wait for TX register to be empty (TXIS flag)
@@ -65,8 +66,35 @@ int i2c_write(uint8_t addr, uint8_t *data, uint8_t len)
 		I2C1_TXDR = data[i];
 	}
 
+	// Wait for transfer complete (TC flag)
 	while(!(I2C1_ISR & (1 << 6)));
 
+	// Send STOP condition
+	I2C1_CR2 |= (1 << 14);
+
+	return 0;
+}
+
+int i2c_read(uint8_t addr, uint8_t *buf, uint8_t len)
+{
+	// Wait until I2C bus is free
+	while(I2C1_ISR & (1 << 15));
+
+	// set the address, length, read direction and START
+	I2C1_CR2 = ((len << 16) | (addr << 1) | (1 << 10) | (1 << 13));
+
+	// Read each byte
+	for(int i = 0; i < len; i++)
+	{
+		// Wait for RXNE flag
+		while(!(I2C1_ISR & (1 << 2)));
+		buf[i] = I2C1_RXDR;
+	}
+
+	// Wait for transfer complete (TC flag)
+	while(!(I2C1_ISR & (1 << 6)));
+
+	// Send STOP condition
 	I2C1_CR2 |= (1 << 14);
 
 	return 0;

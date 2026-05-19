@@ -27,25 +27,25 @@ Idx Name          Size      VMA       LMA       File off  Algn
                   ALLOC
  11 .ARM.attributes 00000028  00000000  00000000  00001294  2**0
                   CONTENTS, READONLY
- 12 .debug_info   00000199  00000000  00000000  000012bc  2**0
+ 12 .debug_info   00000267  00000000  00000000  000012bc  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 13 .debug_abbrev 00000112  00000000  00000000  00001455  2**0
+ 13 .debug_abbrev 0000017a  00000000  00000000  00001523  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 14 .debug_aranges 00000070  00000000  00000000  00001568  2**3
+ 14 .debug_aranges 00000080  00000000  00000000  000016a0  2**3
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 15 .debug_rnglists 00000046  00000000  00000000  000015d8  2**0
+ 15 .debug_rnglists 00000054  00000000  00000000  00001720  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 16 .debug_macro  0000102f  00000000  00000000  0000161e  2**0
+ 16 .debug_macro  00001041  00000000  00000000  00001774  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 17 .debug_line   00000910  00000000  00000000  0000264d  2**0
+ 17 .debug_line   00000a35  00000000  00000000  000027b5  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 18 .debug_str    00003e3b  00000000  00000000  00002f5d  2**0
+ 18 .debug_str    00003f00  00000000  00000000  000031ea  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 19 .comment      00000043  00000000  00000000  00006d98  2**0
+ 19 .comment      00000043  00000000  00000000  000070ea  2**0
                   CONTENTS, READONLY
- 20 .debug_frame  000000a4  00000000  00000000  00006ddc  2**2
+ 20 .debug_frame  000000e4  00000000  00000000  00007130  2**2
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 21 .debug_line_str 0000006a  00000000  00000000  00006e80  2**0
+ 21 .debug_line_str 0000006a  00000000  00000000  00007214  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
 
 Disassembly of section .text:
@@ -85,25 +85,23 @@ Disassembly of section .text:
  8000104:	08000274 	.word	0x08000274
 
 08000108 <i2c_init>:
-#define I2C1_CR1 (*(volatile uint32_t *)(I2C1_BASE + 0x00))
-#define I2C1_CR2 (*(volatile uint32_t *)(I2C1_BASE + 0x04))
-#define I2C1_TIMINGR (*(volatile uint32_t *)(I2C1_BASE + 0x10))
+#define I2C1_ISR     (*(volatile uint32_t *)(I2C1_BASE + 0x18))
+#define I2C1_TXDR    (*(volatile uint32_t *)(I2C1_BASE + 0x28))
+#define I2C1_RXDR    (*(volatile uint32_t *)(I2C1_BASE + 0x24))
 
 void i2c_init(void)
 {
  8000108:	b580      	push	{r7, lr}
  800010a:	af00      	add	r7, sp, #0
-    // Enable GPIOB Clock
-    RCC_IOPENR |= (1 << 1);
+	// Enable clocks
+	    RCC_IOPENR  |= (1 << 1);
  800010c:	4b25      	ldr	r3, [pc, #148]	@ (80001a4 <i2c_init+0x9c>)
  800010e:	681a      	ldr	r2, [r3, #0]
  8000110:	4b24      	ldr	r3, [pc, #144]	@ (80001a4 <i2c_init+0x9c>)
  8000112:	2102      	movs	r1, #2
  8000114:	430a      	orrs	r2, r1
  8000116:	601a      	str	r2, [r3, #0]
-
-    // Enable I2C1EN Clock
-    RCC_APB1ENR |= (1 << 21);
+	    RCC_APB1ENR |= (1 << 21);
  8000118:	4b23      	ldr	r3, [pc, #140]	@ (80001a8 <i2c_init+0xa0>)
  800011a:	681a      	ldr	r2, [r3, #0]
  800011c:	4b22      	ldr	r3, [pc, #136]	@ (80001a8 <i2c_init+0xa0>)
@@ -112,15 +110,15 @@ void i2c_init(void)
  8000122:	430a      	orrs	r2, r1
  8000124:	601a      	str	r2, [r3, #0]
 
-    // Set PB8 and PB9 to alternative function mode (MODER = 10)
-    GPIOB_MODER &= ~((3 << 16) | (3 << 18));
+	    // PB8/PB9 alternate function, open-drain, pull-up
+	    GPIOB_MODER  &= ~((3 << 16) | (3 << 18));
  8000126:	4b21      	ldr	r3, [pc, #132]	@ (80001ac <i2c_init+0xa4>)
  8000128:	681a      	ldr	r2, [r3, #0]
  800012a:	4b20      	ldr	r3, [pc, #128]	@ (80001ac <i2c_init+0xa4>)
  800012c:	4920      	ldr	r1, [pc, #128]	@ (80001b0 <i2c_init+0xa8>)
  800012e:	400a      	ands	r2, r1
  8000130:	601a      	str	r2, [r3, #0]
-    GPIOB_MODER |= ((2 << 16) | (2 << 18));
+	    GPIOB_MODER  |=  ((2 << 16) | (2 << 18));
  8000132:	4b1e      	ldr	r3, [pc, #120]	@ (80001ac <i2c_init+0xa4>)
  8000134:	681a      	ldr	r2, [r3, #0]
  8000136:	4b1d      	ldr	r3, [pc, #116]	@ (80001ac <i2c_init+0xa4>)
@@ -128,9 +126,7 @@ void i2c_init(void)
  800013a:	0309      	lsls	r1, r1, #12
  800013c:	430a      	orrs	r2, r1
  800013e:	601a      	str	r2, [r3, #0]
-
-    // Set open drain (OTYPER bit 8 and 9)
-    GPIOB_OTYPER |= (1 << 8) | (1 << 9);
+	    GPIOB_OTYPER |=  (1 << 8) | (1 << 9);
  8000140:	4b1c      	ldr	r3, [pc, #112]	@ (80001b4 <i2c_init+0xac>)
  8000142:	681a      	ldr	r2, [r3, #0]
  8000144:	4b1b      	ldr	r3, [pc, #108]	@ (80001b4 <i2c_init+0xac>)
@@ -138,16 +134,14 @@ void i2c_init(void)
  8000148:	0089      	lsls	r1, r1, #2
  800014a:	430a      	orrs	r2, r1
  800014c:	601a      	str	r2, [r3, #0]
-
-    // Enable Internal Pull-Ups (PUPDR = 01)
-    GPIOB_PUPDR &= ~((3 << 16) | (3 << 18));
+	    GPIOB_PUPDR  &= ~((3 << 16) | (3 << 18));
  800014e:	4b1a      	ldr	r3, [pc, #104]	@ (80001b8 <i2c_init+0xb0>)
  8000150:	681a      	ldr	r2, [r3, #0]
  8000152:	4b19      	ldr	r3, [pc, #100]	@ (80001b8 <i2c_init+0xb0>)
  8000154:	4916      	ldr	r1, [pc, #88]	@ (80001b0 <i2c_init+0xa8>)
  8000156:	400a      	ands	r2, r1
  8000158:	601a      	str	r2, [r3, #0]
-    GPIOB_PUPDR |= (1 << 16) | (1 << 18);
+	    GPIOB_PUPDR  |=  ((1 << 16) | (1 << 18));
  800015a:	4b17      	ldr	r3, [pc, #92]	@ (80001b8 <i2c_init+0xb0>)
  800015c:	681a      	ldr	r2, [r3, #0]
  800015e:	4b16      	ldr	r3, [pc, #88]	@ (80001b8 <i2c_init+0xb0>)
@@ -155,16 +149,14 @@ void i2c_init(void)
  8000162:	02c9      	lsls	r1, r1, #11
  8000164:	430a      	orrs	r2, r1
  8000166:	601a      	str	r2, [r3, #0]
-
-    // Set AF4 for PB8 and PB9 in AFRH (bits 3:0 for PB8, bits 7:4 for PB9)
-    GPIOB_AFRH &= ~((0xF << 0) | (0xF << 4));
+	    GPIOB_AFRH   &= ~((0xF << 0) | (0xF << 4));
  8000168:	4b14      	ldr	r3, [pc, #80]	@ (80001bc <i2c_init+0xb4>)
  800016a:	681a      	ldr	r2, [r3, #0]
  800016c:	4b13      	ldr	r3, [pc, #76]	@ (80001bc <i2c_init+0xb4>)
  800016e:	21ff      	movs	r1, #255	@ 0xff
  8000170:	438a      	bics	r2, r1
  8000172:	601a      	str	r2, [r3, #0]
-    GPIOB_AFRH |= ((4 << 0) | (4 << 4));
+	    GPIOB_AFRH   |=  ((4 << 0) | (4 << 4));
  8000174:	4b11      	ldr	r3, [pc, #68]	@ (80001bc <i2c_init+0xb4>)
  8000176:	681a      	ldr	r2, [r3, #0]
  8000178:	4b10      	ldr	r3, [pc, #64]	@ (80001bc <i2c_init+0xb4>)
@@ -172,23 +164,19 @@ void i2c_init(void)
  800017c:	430a      	orrs	r2, r1
  800017e:	601a      	str	r2, [r3, #0]
 
-    // Make sure I2C1 is disabled before configuration
-    I2C1_CR1 &= ~(1 << 0);
+	    // Configure I2C1
+	    I2C1_CR1     &= ~(1 << 0);
  8000180:	4b0f      	ldr	r3, [pc, #60]	@ (80001c0 <i2c_init+0xb8>)
  8000182:	681a      	ldr	r2, [r3, #0]
  8000184:	4b0e      	ldr	r3, [pc, #56]	@ (80001c0 <i2c_init+0xb8>)
  8000186:	2101      	movs	r1, #1
  8000188:	438a      	bics	r2, r1
  800018a:	601a      	str	r2, [r3, #0]
-
-    // Set timing for 100kHz standard mode at 16MHz HSI clock
-    I2C1_TIMINGR = 0x00503D58;
+	    I2C1_TIMINGR  = 0x00503D58;
  800018c:	4b0d      	ldr	r3, [pc, #52]	@ (80001c4 <i2c_init+0xbc>)
  800018e:	4a0e      	ldr	r2, [pc, #56]	@ (80001c8 <i2c_init+0xc0>)
  8000190:	601a      	str	r2, [r3, #0]
-
-    // Enable I2C1
-    I2C1_CR1 |= (1 << 0);
+	    I2C1_CR1     |=  (1 << 0);
  8000192:	4b0b      	ldr	r3, [pc, #44]	@ (80001c0 <i2c_init+0xb8>)
  8000194:	681a      	ldr	r2, [r3, #0]
  8000196:	4b0a      	ldr	r3, [pc, #40]	@ (80001c0 <i2c_init+0xb8>)
