@@ -25,36 +25,49 @@
 #define I2C1_CR1 (*(volatile uint32_t *)(I2C1_BASE + 0x00))
 #define I2C1_CR2 (*(volatile uint32_t *)(I2C1_BASE + 0x04))
 #define I2C1_TIMINGR (*(volatile uint32_t *)(I2C1_BASE + 0x10))
+#define I2C1_ISR     (*(volatile uint32_t *)(I2C1_BASE + 0x18))
+#define I2C1_TXDR    (*(volatile uint32_t *)(I2C1_BASE + 0x28))
+#define I2C1_RXDR    (*(volatile uint32_t *)(I2C1_BASE + 0x24))
 
 void i2c_init(void)
 {
-    // Enable GPIOB Clock
-    RCC_IOPENR |= (1 << 1);
+	// Enable clocks
+	    RCC_IOPENR  |= (1 << 1);
+	    RCC_APB1ENR |= (1 << 21);
 
-    // Enable I2C1EN Clock
-    RCC_APB1ENR |= (1 << 21);
+	    // PB8/PB9 alternate function, open-drain, pull-up
+	    GPIOB_MODER  &= ~((3 << 16) | (3 << 18));
+	    GPIOB_MODER  |=  ((2 << 16) | (2 << 18));
+	    GPIOB_OTYPER |=  (1 << 8) | (1 << 9);
+	    GPIOB_PUPDR  &= ~((3 << 16) | (3 << 18));
+	    GPIOB_PUPDR  |=  ((1 << 16) | (1 << 18));
+	    GPIOB_AFRH   &= ~((0xF << 0) | (0xF << 4));
+	    GPIOB_AFRH   |=  ((4 << 0) | (4 << 4));
 
-    // Set PB8 and PB9 to alternative function mode (MODER = 10)
-    GPIOB_MODER &= ~((3 << 16) | (3 << 18));
-    GPIOB_MODER |= ((2 << 16) | (2 << 18));
+	    // Configure I2C1
+	    I2C1_CR1     &= ~(1 << 0);
+	    I2C1_TIMINGR  = 0x00503D58;
+	    I2C1_CR1     |=  (1 << 0);
+}
 
-    // Set open drain (OTYPER bit 8 and 9)
-    GPIOB_OTYPER |= (1 << 8) | (1 << 9);
+int i2c_write(uint8_t addr, uint8_t *data, uint8_t len)
+{
+	// Wait until I2C bus is free
+	while(I2C1_ISR & (1 << 15)); // is this busy waiting?
 
-    // Enable Internal Pull-Ups (PUPDR = 01)
-    GPIOB_PUPDR &= ~((3 << 16) | (3 << 18));
-    GPIOB_PUPDR |= (1 << 16) | (1 << 18);
+	// set the address, length, write direction and START
+	I2C1_CR2 = ((len << 16) | (addr << 1) | (0 << 10) | (1 << 13));
 
-    // Set AF4 for PB8 and PB9 in AFRH (bits 3:0 for PB8, bits 7:4 for PB9)
-    GPIOB_AFRH &= ~((0xF << 0) | (0xF << 4));
-    GPIOB_AFRH |= ((4 << 0) | (4 << 4));
+	for(int i = 0; i < len; i++)
+	{
+		// Wait for TX register to be empty (TXIS flag)
+		while(!(I2C1_ISR & (1 << 1)));
+		I2C1_TXDR = data[i];
+	}
 
-    // Make sure I2C1 is disabled before configuration
-    I2C1_CR1 &= ~(1 << 0);
+	while(!(I2C1_ISR & (1 << 6)));
 
-    // Set timing for 100kHz standard mode at 16MHz HSI clock
-    I2C1_TIMINGR = 0x00503D58;
+	I2C1_CR2 |= (1 << 14);
 
-    // Enable I2C1
-    I2C1_CR1 |= (1 << 0);
+	return 0;
 }
