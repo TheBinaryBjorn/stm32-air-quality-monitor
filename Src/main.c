@@ -22,16 +22,18 @@
   #warning "FPU is not initialized, but the project is compiling for an FPU. Please initialize the FPU before use."
 #endif
 
-// RCC and GPIOA base addresses for STM32L073
-#define RCC_BASE    0x40021000UL
-#define GPIOA_BASE  0x50000000UL
+// RCC - Reset & Clock Control
+#define RCC_BASE 0x40021000UL
+#define RCC_IOPENR (*(volatile uint32_t *)(RCC_BASE + 0x2C))
+#define RCC_APB1ENR (*(volatile uint32_t *)(RCC_BASE + 0x38))
 
-// RCC IOPENR - enables GPIO clocks
-#define RCC_IOPENR  (*(volatile uint32_t *)(RCC_BASE + 0x2C))
-
-// GPIOA registers
-#define GPIOA_MODER (*(volatile uint32_t *)(GPIOA_BASE + 0x00))
-#define GPIOA_ODR   (*(volatile uint32_t *)(GPIOA_BASE + 0x14))
+// GPIOB - General Purpose Input Output (I/O)
+#define GPIOB_BASE 0x50000400UL
+#define GPIOB_MODER (*(volatile uint32_t *)(GPIOB_BASE + 0x00))
+#define GPIOB_OTYPER (*(volatile uint32_t *)(GPIOB_BASE + 0x04))
+#define GPIOB_PUPDR (*(volatile uint32_t *)(GPIOB_BASE + 0x0C))
+#define GPIOB_AFRL (*(volatile uint32_t *)(GPIOB_BASE + 0x20))
+#define GPIOB_AFRH (*(volatile uint32_t *)(GPIOB_BASE + 0x24))
 
 void delay(volatile uint32_t count)
 {
@@ -40,16 +42,29 @@ void delay(volatile uint32_t count)
 
 int main(void)
 {
-    // Enable GPIOA clock
-    RCC_IOPENR |= (1 << 0);
 
-    // Set PA5 as output (MODER bits 11:10 = 01)
-    GPIOA_MODER &= ~(3 << 10);  // clear bits
-    GPIOA_MODER |=  (1 << 10);  // set as output
+    // Enable GPIOB Clock
+    RCC_IOPENR |= (1 << 1);
+
+    // Enable I2C1EN Clock
+    RCC_APB1ENR |= (1 << 21);
+
+    // Set PB8 and PB9 to alternative function mode (MODER = 10)
+    GPIOB_MODER &= ~((3 << 16) | (3 << 18));
+    GPIOB_MODER |= ((2 << 16) | (2 << 18));
+
+    // Set open drain (OTYPER bit 8 and 9)
+    GPIOB_OTYPER |= (1 << 8) | (1 << 9);
+
+    // Enable Internal Pull-Ups (PUPDR = 01)
+    GPIOB_PUPDR &= ~((3 << 16) | (3 << 18));
+    GPIOB_PUPDR |= (1 << 16) | (1 << 18);
+
+    // Set AF4 for PB8 and PB9 in AFRH (bits 3:0 for PB8, bits 7:4 for PB9)
+    GPIOB_AFRH &= ~((0xF << 0) | (0xF << 4));
+    GPIOB_AFRH |= ((4 << 0) | (4 << 4));
 
     for(;;)
     {
-        GPIOA_ODR ^= (1 << 5);  // toggle PA5
-        delay(200000);
     }
 }
