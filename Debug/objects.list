@@ -1,5 +1,7 @@
 "./Src/i2c.o"
 "./Src/main.o"
+"./Src/sht41.o"
 "./Src/syscalls.o"
 "./Src/sysmem.o"
+"./Src/utils.o"
 "./Startup/startup_stm32l073rztx.o"

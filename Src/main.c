@@ -18,20 +18,23 @@
 
 #include <stdint.h>
 #include "i2c.h"
+#include "sht41.h"
+#include "utils.h"
 
 #if !defined(__SOFT_FP__) && defined(__ARM_FP)
   #warning "FPU is not initialized, but the project is compiling for an FPU. Please initialize the FPU before use."
 #endif
 
-void delay(volatile uint32_t count)
-{
-    while(count--);
-}
+float temperature;
+float humidity;
 
 int main(void)
 {
 	i2c_init();
+
     for(;;)
     {
+    	sht41_read(&temperature, &humidity);
+    	delay(400000);
     }
 }
